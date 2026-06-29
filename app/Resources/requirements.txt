@@ -1,0 +1,5 @@
+pywebview
+demucs
+librosa
+soundfile
+imageio-ffmpeg

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SP-1 Stem Foundry</title>
+<style>
+  :root{
+    --sans:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif;
+    --mono:"SF Mono",ui-monospace,Menlo,monospace;
+    --txt:#f2f0ea; --mut:#9a988f; --dim:#65635a; --silk:#7a786f;
+    --orange:#ff5a1e; --orange2:#ff4500; --orange-dim:#c45f2c;
+    --green:#3ad07a; --red:#e2433f;
+    --m1:#4a90d9; --m2:#1c5ba8; --m3:#e2231a;
+    --ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans); color:var(--txt);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    -webkit-user-select:none; user-select:none; padding:20px; overflow:hidden;
+    background:
+      radial-gradient(130% 100% at 50% -10%, #232321 0%, #121211 45%, #0a0a09 75%, #060605 100%);
+  }
+  .panel{
+    height:100%; display:flex; flex-direction:column; position:relative;
+    background:rgba(26,26,25,.72);
+    -webkit-backdrop-filter:blur(22px) saturate(1.1); backdrop-filter:blur(22px) saturate(1.1);
+    border:1px solid rgba(255,255,255,.085); border-radius:20px;
+    padding:22px 22px 16px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .pc{position:absolute; width:8px; height:8px; pointer-events:none; opacity:.5}
+  .pc.tl{top:9px; left:9px; border-top:1px solid rgba(255,255,255,.18); border-left:1px solid rgba(255,255,255,.18)}
+  .pc.tr{top:9px; right:9px; border-top:1px solid rgba(255,255,255,.18); border-right:1px solid rgba(255,255,255,.18)}
+  .pc.bl{bottom:9px; left:9px; border-bottom:1px solid rgba(255,255,255,.18); border-left:1px solid rgba(255,255,255,.18)}
+  .pc.br{bottom:9px; right:9px; border-bottom:1px solid rgba(255,255,255,.18); border-right:1px solid rgba(255,255,255,.18)}
+
+  .eyebrow{font-family:var(--sans); font-size:9.5px; font-weight:500; letter-spacing:.2em;
+           text-transform:uppercase; color:var(--silk)}
+  .num{font-family:var(--mono); font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
+
+  header{display:flex; align-items:center; justify-content:space-between}
+  .brand{display:flex; align-items:center; gap:12px}
+  .pwr{width:9px; height:9px; border-radius:50%; background:var(--orange);
+       box-shadow:0 0 9px 1px rgba(255,90,30,.7); animation:breathe 3.4s var(--ease) infinite}
+  .wm{font-size:16px; font-weight:600; letter-spacing:-.01em}
+  .unit{text-align:right; line-height:1.4}
+  .unit .id{font-size:11px; letter-spacing:.16em; color:var(--mut)}
+  .unit .sub{font-size:9px; letter-spacing:.14em; color:var(--dim)}
+
+  .mstripe{display:flex; height:3px; width:140px; margin:15px 0 2px; border-radius:2px; overflow:hidden}
+  .mstripe i{flex:1} .mstripe i:nth-child(1){background:var(--m1)} .mstripe i:nth-child(2){background:var(--m2)} .mstripe i:nth-child(3){background:var(--m3)}
+
+  .sec{display:flex; align-items:center; gap:10px; margin:18px 0 10px}
+  .sec .ln{flex:1; height:1px; background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,0))}
+
+  .switch{display:flex; border:1px solid rgba(255,255,255,.10); border-radius:11px; overflow:hidden; background:rgba(0,0,0,.22)}
+  .switch button{flex:1; background:transparent; color:var(--mut); border:none;
+    border-right:1px solid rgba(255,255,255,.08); padding:11px 12px; cursor:pointer; text-align:left;
+    font-family:var(--sans); transition:background .25s var(--ease), color .25s var(--ease)}
+  .switch button:last-child{border-right:none}
+  .switch button .lbl{display:block; font-size:13px; font-weight:500; letter-spacing:-.005em}
+  .switch button .sub{display:block; font-family:var(--mono); font-size:8.5px; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--dim); margin-top:4px}
+  .switch button.on{background:rgba(255,90,30,.12); color:var(--orange)}
+  .switch button.on .sub{color:var(--orange-dim)}
+
+  .drop{position:relative; padding:32px 16px; text-align:center; border-radius:13px;
+    background:rgba(0,0,0,.18); cursor:pointer;
+    transition:background .25s var(--ease), transform .25s var(--ease)}
+  .drop:hover{background:rgba(255,90,30,.05)}
+  .drop.hot{background:rgba(255,90,30,.12); transform:scale(1.006)}
+  .brk{position:absolute; width:17px; height:17px; pointer-events:none; transition:opacity .25s var(--ease)}
+  .brk.tl{top:11px; left:11px; border-top:1.5px solid var(--orange); border-left:1.5px solid var(--orange)}
+  .brk.tr{top:11px; right:11px; border-top:1.5px solid var(--orange); border-right:1.5px solid var(--orange)}
+  .brk.bl{bottom:11px; left:11px; border-bottom:1.5px solid var(--orange); border-left:1.5px solid var(--orange)}
+  .brk.br{bottom:11px; right:11px; border-bottom:1.5px solid var(--orange); border-right:1.5px solid var(--orange)}
+  .drop svg{display:block; margin:0 auto 11px}
+  .drop .big{font-size:15px; font-weight:500; letter-spacing:-.01em}
+  .drop .small{font-family:var(--mono); font-size:10px; letter-spacing:.05em; color:var(--mut); margin-top:6px}
+
+  .chain{display:flex; align-items:flex-start; margin:16px 6px 2px}
+  .node{display:flex; flex-direction:column; align-items:center; gap:7px}
+  .node .sq{width:7px; height:7px; border-radius:2px; background:var(--dim); transition:background .3s var(--ease), box-shadow .3s var(--ease)}
+  .node.on .sq{background:var(--orange); box-shadow:0 0 7px rgba(255,90,30,.6)}
+  .node .t{font-family:var(--mono); font-size:8.5px; letter-spacing:.07em; color:var(--dim)}
+  .node.on .t{color:var(--mut)}
+  .link{flex:1; height:1px; background:rgba(255,255,255,.10); margin:3px 6px 0}
+
+  .queue{flex:1; overflow-y:auto; margin-top:4px}
+  .queue::-webkit-scrollbar{width:7px}
+  .queue::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12); border-radius:4px}
+  .empty{font-family:var(--mono); color:var(--dim); font-size:10.5px; letter-spacing:.05em; text-align:center; padding:22px 0}
+  .row{display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid rgba(255,255,255,.06);
+       animation:rowin .4s var(--ease) both}
+  .row .n{font-family:var(--mono); font-size:11px; color:var(--dim); width:18px}
+  .led{width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none;
+       transition:background .3s var(--ease), box-shadow .3s var(--ease)}
+  .led.orange{background:var(--orange); box-shadow:0 0 7px rgba(255,90,30,.65); animation:pulse 1.2s var(--ease) infinite}
+  .led.green{background:var(--green); box-shadow:0 0 7px rgba(58,208,122,.5)}
+  .led.red{background:var(--red); box-shadow:0 0 7px rgba(226,67,63,.5)}
+  .row .nm{flex:1; font-size:13px; letter-spacing:-.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row .bpm{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:10px; color:var(--mut)}
+  .row .stat{font-family:var(--mono); font-size:9.5px; letter-spacing:.06em; text-transform:uppercase;
+             min-width:108px; text-align:right; color:var(--mut)}
+  .row .stat.orange{color:var(--orange)} .row .stat.green{color:var(--green)} .row .stat.red{color:var(--red)}
+
+  footer{display:flex; align-items:center; justify-content:space-between; margin-top:12px;
+          padding-top:13px; border-top:1px solid rgba(255,255,255,.06)}
+  footer .hint{font-family:var(--mono); font-size:9.5px; letter-spacing:.04em; color:var(--dim)}
+  footer button{font-family:var(--sans); background:var(--orange); color:#2a0c00; border:none;
+    border-radius:9px; padding:9px 17px; font-size:11.5px; font-weight:600; letter-spacing:.01em; cursor:pointer;
+    box-shadow:0 2px 10px rgba(255,90,30,.28), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .15s var(--ease), box-shadow .25s var(--ease)}
+  footer button:hover{box-shadow:0 4px 16px rgba(255,90,30,.4), inset 0 1px 0 rgba(255,255,255,.3)}
+  footer button:active{transform:scale(.97)}
+
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes breathe{0%,100%{box-shadow:0 0 9px 1px rgba(255,90,30,.7)}50%{box-shadow:0 0 14px 2px rgba(255,90,30,.95)}}
+  @keyframes rowin{from{opacity:0; transform:translateY(5px)}to{opacity:1; transform:none}}
+</style>
+</head>
+<body>
+<div class="panel">
+  <span class="pc tl"></span><span class="pc tr"></span><span class="pc bl"></span><span class="pc br"></span>
+
+  <header>
+    <div class="brand"><span class="pwr"></span><span class="wm">stem foundry</span></div>
+    <div class="unit"><div class="id num">SP&#8209;1</div><div class="sub num">TYPE&#8202;&#8901;&#8202;4&#8202;STEM</div></div>
+  </header>
+  <div class="mstripe"><i></i><i></i><i></i></div>
+
+  <div class="sec"><span class="eyebrow">engine</span><span class="ln"></span></div>
+  <div class="switch" id="toggle">
+    <button data-model="htdemucs" class="on"><span class="lbl">htdemucs</span><span class="sub">fast</span></button>
+    <button data-model="htdemucs_ft"><span class="lbl">htdemucs ft</span><span class="sub">fine&#8209;tuned</span></button>
+  </div>
+
+  <div class="sec"><span class="eyebrow">input</span><span class="ln"></span></div>
+  <div class="drop" id="drop">
+    <span class="brk tl"></span><span class="brk tr"></span><span class="brk bl"></span><span class="brk br"></span>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ff5a1e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.4"/><circle cx="17" cy="15" r="2.4"/><path d="M8.4 18V5.8l11.2-2v11.2"/></svg>
+    <div class="big">drop an audio file</div>
+    <div class="small">or click to browse &#183; mp3 wav flac m4a</div>
+  </div>
+
+  <div class="chain">
+    <div class="node on"><span class="sq"></span><span class="t">split</span></div><span class="link"></span>
+    <div class="node on"><span class="sq"></span><span class="t">48k</span></div><span class="link"></span>
+    <div class="node on"><span class="sq"></span><span class="t">8ch</span></div><span class="link"></span>
+    <div class="node on"><span class="sq"></span><span class="t">bpm</span></div><span class="link"></span>
+    <div class="node"><span class="sq"></span><span class="t">ready</span></div>
+  </div>
+
+  <div class="sec"><span class="eyebrow">output</span><span class="ln"></span></div>
+  <div class="queue" id="queue"><div class="empty" id="empty">queue empty &#183; drop a song above</div></div>
+
+  <footer>
+    <span class="hint">&#8595;&#8202; ~/music/sp-1 stem foundry/ready</span>
+    <button id="reveal">reveal in finder</button>
+  </footer>
+</div>
+
+<script>
+  var api=null, order=[], rows={};
+  function ready(fn){ if(window.pywebview&&window.pywebview.api){fn();} else {window.addEventListener('pywebviewready',fn,{once:true});} }
+  ready(function(){ api=window.pywebview.api; });
+
+  document.getElementById('toggle').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    [].forEach.call(this.children,function(c){c.classList.remove('on');});
+    b.classList.add('on'); if(api) api.set_model(b.dataset.model);
+  });
+
+  var drop=document.getElementById('drop');
+  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('hot');});});
+  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('hot');});});
+  drop.addEventListener('drop',function(e){var f=e.dataTransfer&&e.dataTransfer.files; if(f)[].forEach.call(f,sendFile);});
+  drop.addEventListener('click',function(){ if(api) api.pick_files(); });
+  document.getElementById('reveal').addEventListener('click',function(){ if(api) api.reveal(); });
+
+  function sendFile(file){ if(!api) return; var r=new FileReader(); r.onload=function(){api.ingest(file.name,r.result);}; r.readAsDataURL(file); }
+
+  window.updateJob=function(j){
+    var em=document.getElementById('empty'); if(em) em.remove();
+    var row=rows[j.id];
+    if(!row){
+      order.push(j.id);
+      row=document.createElement('div'); row.className='row';
+      row.innerHTML='<span class="n num"></span><span class="led"></span><span class="nm"></span><span class="bpm"></span><span class="stat"></span>';
+      document.getElementById('queue').appendChild(row); rows[j.id]=row;
+      row.querySelector('.n').textContent=String(order.length).padStart(2,'0');
+    }
+    row.querySelector('.led').className='led '+j.color;
+    row.querySelector('.nm').textContent=j.name;
+    row.querySelector('.bpm').textContent=j.bpm?(j.bpm+' bpm'):'';
+    var s=row.querySelector('.stat');
+    s.className='stat '+(j.color==='gray'?'':j.color);
+    s.textContent=j.stage==='ready'?'ready':j.stage==='error'?'fault':j.msg;
+  };
+</script>
+</body>
+</html>

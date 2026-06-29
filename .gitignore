@@ -1,0 +1,15 @@
+# build output
+*.app/
+
+# python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# macOS
+.DS_Store
+
+# icon build scratch
+assets/AppIcon.iconset/
+assets/icon_1024.png
