@@ -4,6 +4,11 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
+if ! command -v rsvg-convert >/dev/null 2>&1; then
+  echo "error: rsvg-convert not found. Install it with: brew install librsvg" >&2
+  exit 1
+fi
+
 rsvg-convert -w 1024 -h 1024 "$HERE/icon.svg" -o "$HERE/icon_1024.png"
 SET="$HERE/AppIcon.iconset"; rm -rf "$SET"; mkdir -p "$SET"
 for s in 16 32 128 256 512; do

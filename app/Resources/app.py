@@ -7,6 +7,7 @@ bridges drag-and-drop / file-picker events to the audio engine.
 import base64
 import json
 import os
+import subprocess
 import sys
 import threading
 import traceback
@@ -31,6 +32,11 @@ for d in (INPUT, READY, WORK):
 
 AUDIO_TYPES = ("Audio files (*.mp3;*.wav;*.flac;*.m4a;*.aif;*.aiff;*.ogg)", "All files (*.*)")
 
+# Demucs loads a full PyTorch model per run; running several at once thrashes
+# memory and the GPU. Serialize the heavy work — extra jobs wait their turn
+# (and show as "queued" in the UI).
+_ENGINE_SLOTS = threading.BoundedSemaphore(1)
+
 
 class Api:
     def __init__(self):
@@ -48,43 +54,53 @@ class Api:
             webview.OPEN_DIALOG, allow_multiple=True, file_types=AUDIO_TYPES
         )
         for p in result or []:
-            self._start(Path(p))
+            # Picked files are the user's originals — never delete them.
+            self._start(Path(p), staged=False)
         return [Path(p).name for p in (result or [])]
 
     def ingest(self, name, data_url):
-        """Receive a dropped file's bytes (data URL) and stage it."""
+        """Receive a dropped file's bytes (data URL) and stage it. Path(name).name
+        strips any directory component, so a crafted name can't escape INPUT."""
         raw = base64.b64decode(data_url.split(",", 1)[-1])
         dest = INPUT / Path(name).name
         dest.write_bytes(raw)
-        self._start(dest)
+        # Staged copy in INPUT — safe to remove once processed.
+        self._start(dest, staged=True)
         return dest.name
 
     def reveal(self):
-        os.system(f'open {json.dumps(str(READY))}')
+        subprocess.run(["open", str(READY)], check=False)
 
     def open_ready(self):
         return str(READY)
 
-    def _start(self, path):
+    def _start(self, path, staged=False):
         with self._lock:
             self._counter += 1
             jid = f"job{self._counter}"
         self._emit(jid, path.name, "queued", "queued", None, "gray")
-        threading.Thread(target=self._run, args=(jid, path), daemon=True).start()
+        threading.Thread(target=self._run, args=(jid, path, staged), daemon=True).start()
         return jid
 
-    def _run(self, jid, path):
+    def _run(self, jid, path, staged):
         def progress(stage, msg):
             self._emit(jid, path.name, stage, msg, None, "orange")
 
-        try:
-            dest, bpm = engine.process(
-                path, self.model, WORK, READY, sys.executable, progress
-            )
-            self._emit(jid, dest.name, "ready", "ready", bpm, "green", str(dest))
-        except Exception as e:  # noqa: BLE001
-            traceback.print_exc()
-            self._emit(jid, path.name, "error", str(e)[:90], None, "red")
+        with _ENGINE_SLOTS:
+            try:
+                dest, bpm = engine.process(
+                    path, self.model, WORK, READY, sys.executable, progress, job_id=jid
+                )
+                self._emit(jid, dest.name, "ready", "ready", bpm, "green", str(dest))
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                self._emit(jid, path.name, "error", str(e)[:90], None, "red")
+            finally:
+                if staged:
+                    try:
+                        Path(path).unlink()
+                    except OSError:
+                        pass
 
     def _emit(self, jid, name, stage, msg, bpm, color, dest=""):
         payload = json.dumps(
