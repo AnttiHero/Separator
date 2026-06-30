@@ -36,8 +36,12 @@ Change `STEM_ORDER` in `app/Resources/engine.py` to remap.
 
 ## Install
 
-Requires macOS 10.15+ and Python 3.10+ (the system `python3` from the Xcode
-command line tools is fine).
+Prerequisites:
+
+- macOS 10.15+ (Apple Silicon recommended — Demucs runs on the MPS GPU)
+- Python 3.10+ — install via [Homebrew](https://brew.sh): `brew install python@3.12`
+- FFmpeg: `brew install ffmpeg` — required, because `torchcodec` (which Demucs
+  uses to write stems) links against the FFmpeg libraries at runtime
 
 ```bash
 git clone https://github.com/AnttiHero/Separator.git
@@ -47,8 +51,7 @@ open "SP-1 Stem Foundry.app"
 ```
 
 **First launch** builds a private Python environment and downloads the audio
-engine (Demucs + PyTorch, ~2 GB). That takes a few minutes, once. It also
-fetches its own static `ffmpeg`, so Homebrew is not required. Every launch
+engine (Demucs + PyTorch, ~2 GB). That takes a few minutes, once. Every launch
 after that is instant. The environment lives in
 `~/Library/Application Support/SP-1 Stem Foundry/` and the setup log is there
 too if anything goes wrong.
@@ -83,9 +86,9 @@ build.sh                assembles "SP-1 Stem Foundry.app"
 
 ## Status
 
-Early beta. The UI and bundle are built and the pipeline is wired end-to-end;
-the most reliable test is running a real song through it on your own machine.
-Issues and PRs welcome.
+Beta. Verified end-to-end on Apple Silicon (macOS, Python 3.12, MPS): a song
+runs through Demucs → merge → BPM and produces a correct 8-channel / 48 kHz /
+24-bit WAV with the stems in the right channels. Issues and PRs welcome.
 
 ## Credits
 
